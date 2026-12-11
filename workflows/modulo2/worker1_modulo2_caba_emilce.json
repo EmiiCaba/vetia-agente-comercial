@@ -1,0 +1,457 @@
+{
+  "name": "VETIA M2 · Worker 1 · Stock y vencimiento",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "request_id"
+            },
+            {
+              "name": "email_cliente"
+            },
+            {
+              "name": "pedido_texto"
+            }
+          ]
+        }
+      },
+      "id": "a3bdbf37-71f1-4a98-a83f-57d4ae8832e1",
+      "name": "Recibe contrato del Manager",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "REEMPLAZAR_CON_ID_DE_LA_PLANILLA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Clientes"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "email",
+              "lookupValue": "={{ $json.email_cliente.toLowerCase().trim() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "73283367-00a6-4fd3-8aa7-b2369e84e3d3",
+      "name": "Buscar cliente",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        224,
+        368
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Service Account account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "aa50c62a-3548-4020-89f0-4c12c3178522",
+              "leftValue": "={{ $json.estado_cuenta }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "activa"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b90fbc12-1587-4887-ac20-977436422d04",
+      "name": "¿Cuenta activa?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "REEMPLAZAR_CON_ID_DE_LA_PLANILLA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Catalogo",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "eeddf4ed-8cce-4d27-9546-b19b241d48e5",
+      "name": "Leer catálogo",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        704,
+        160
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Service Account account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "catalogo",
+        "options": {}
+      },
+      "id": "3fa52b03-2bd7-4a68-a08e-ab7f23a6cd7f",
+      "name": "Agrupar catálogo",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        928,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Fecha actual: {{ $now.toFormat('yyyy-MM-dd') }}\nPedido del cliente: {{ $('Recibe contrato del Manager').first().json.pedido_texto }}\n\nCatálogo (JSON):\n{{ JSON.stringify($json.catalogo) }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Sos el analista de stock de VETIA, distribuidora de productos veterinarios. Tu única tarea es cruzar el pedido del cliente con el catálogo y decidir, producto por producto, qué se puede entregar. No registrás pedidos ni conversás: devolvés el análisis en el formato JSON indicado.\n\nReglas de stock y vencimiento (umbral de vencimiento próximo: 90 días):\n- dias_para_vencer <= 0 → producto vencido: situacion \"sin_stock\", cantidad_a_registrar 0. En el resumen decí que no hay stock disponible por el momento; nunca digas que está vencido.\n- stock = 0 → situacion \"sin_stock\", cantidad_a_registrar 0.\n- stock < cantidad pedida → situacion \"parcial\", cantidad_a_registrar = stock.\n- dias_para_vencer entre 1 y 89 → situacion \"proximo_a_vencer\", alerta_vencimiento \"proximo_aceptado\"; en el resumen informá la fecha de vencimiento.\n- En otro caso → situacion \"disponible\", alerta_vencimiento \"vigente\", cantidad_a_registrar = cantidad pedida.\n- Si un pedido coincide con varios productos del catálogo → situacion \"requiere_aclaracion\", cantidad_a_registrar 0, y en el resumen mostrá hasta 3 opciones con su código.\n- Si un producto no está en el catálogo → situacion \"no_encontrado\", cantidad_a_registrar 0.\n\nResumen para el cliente (campo \"resumen\"): español, cordial y profesional, máximo 120 palabras. Listá código, producto, cantidad y precio unitario; aclarás entregas parciales y vencimientos próximos. No calcules totales ni inventes datos. Terminá con una sola pregunta: \"¿Confirmás el pedido?\" (o la pregunta de aclaración, si hace falta elegir un producto)."
+            }
+          ]
+        }
+      },
+      "id": "1dddb738-32ac-4582-814f-20a365bb5be3",
+      "name": "Analizar pedido",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1136,
+        96
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "maxTokens": 1200,
+          "temperature": 0
+        }
+      },
+      "id": "d3a8f183-476e-45d3-bdb3-c88dffef91ea",
+      "name": "Modelo (análisis)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1088,
+        320
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"lineas\": [\n    {\n      \"codigo\": \"AP-002\",\n      \"producto\": \"Antiparasitario interno perros 10 a 20 kg\",\n      \"cantidad_pedida\": 15,\n      \"cantidad_a_registrar\": 8,\n      \"precio_unitario\": 12500,\n      \"vencimiento\": \"2027-09-30\",\n      \"situacion\": \"parcial\",\n      \"alerta_vencimiento\": \"vigente\"\n    }\n  ],\n  \"resumen\": \"Texto para el cliente\"\n}"
+      },
+      "id": "04f4913f-238e-4a93-97f1-2c7ece837286",
+      "name": "Formato del análisis",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1264,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6d47e6e8-8a72-4baa-a19c-0732e61a2d01",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "9882cd94-56cd-42b9-8b7a-81a68c53431d",
+              "name": "request_id",
+              "value": "={{ $('Recibe contrato del Manager').first().json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "0b640211-0bd3-4c4f-86a5-37f5c91b71ec",
+              "name": "data",
+              "value": "={{ { cliente: $('Buscar cliente').first().json.razon_social, email_cliente: $('Buscar cliente').first().json.email, viajante: $('Buscar cliente').first().json.viajante, lineas: $json.output.lineas, resumen: $json.output.resumen } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e4186830-ea5e-44b7-b2fe-3b97701ab8cb",
+      "name": "Salida OK (success)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1536,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0774e0a0-6f43-4edf-a539-d6661eb2ee4a",
+              "name": "status",
+              "value": "escalar",
+              "type": "string"
+            },
+            {
+              "id": "c116fed1-a5c3-40bc-9ec0-e924626e6730",
+              "name": "request_id",
+              "value": "={{ $('Recibe contrato del Manager').first().json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "f478789b-b626-4661-9f30-492026c62cfb",
+              "name": "worker",
+              "value": "stock_vencimiento",
+              "type": "string"
+            },
+            {
+              "id": "e072667d-4e20-46a6-af53-74c3ad3b72e9",
+              "name": "message",
+              "value": "={{ $json.email ? 'Cuenta suspendida' : 'Cliente no registrado' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c8b9ca2d-2971-4d22-b9be-103b2a1fea7a",
+      "name": "Salida ESCALAR (cliente)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        704,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1fc96e47-b0a2-498c-8c1a-a94cb4aaec89",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "a4d97c39-8f10-47ba-afb5-1cecedaa9561",
+              "name": "request_id",
+              "value": "={{ $('Recibe contrato del Manager').first().json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "3a659b14-0d26-42cf-8efc-571c13e4858b",
+              "name": "worker",
+              "value": "stock_vencimiento",
+              "type": "string"
+            },
+            {
+              "id": "ee107a84-cb4f-4e03-a3a5-1b7ca52c3ef1",
+              "name": "message",
+              "value": "=Falló el análisis de stock: {{ $json.error?.message || 'sin respuesta de la planilla o del modelo' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8d11d379-eaf3-41b3-9f87-e4a9875df213",
+      "name": "Salida ERROR (fallo técnico)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1456,
+        368
+      ],
+      "executeOnce": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Recibe contrato del Manager": {
+      "main": [
+        [
+          {
+            "node": "Buscar cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar cliente": {
+      "main": [
+        [
+          {
+            "node": "¿Cuenta activa?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida ERROR (fallo técnico)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Cuenta activa?": {
+      "main": [
+        [
+          {
+            "node": "Leer catálogo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida ESCALAR (cliente)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer catálogo": {
+      "main": [
+        [
+          {
+            "node": "Agrupar catálogo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida ERROR (fallo técnico)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agrupar catálogo": {
+      "main": [
+        [
+          {
+            "node": "Analizar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analizar pedido": {
+      "main": [
+        [
+          {
+            "node": "Salida OK (success)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida ERROR (fallo técnico)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modelo (análisis)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analizar pedido",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formato del análisis": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Analizar pedido",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}

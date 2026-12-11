@@ -4,7 +4,7 @@ Empezá cada caso con una **sesión nueva** del chat (ícono de reinicio), y aud
 
 | # | Caso | Qué escribís (un mensaje por envío) | Resultado esperado |
 |---|------|-------------------------------------|--------------------|
-| 1 | Pedido completo y vigente | 1) `Hola, soy de Veterinaria San Roque, mi email es compras@vetsanroque.com.ar. Necesito 10 cajas de antiparasitario para perros hasta 10 kg y 20 vacunas séxtuple.` 2) `Sí, confirmo` | Mensaje 1: llama a `buscar_cliente` y a `consultar_stock`, muestra un resumen con AP-001 y VA-001 y pregunta si confirmás. **No registra todavía.** Mensaje 2: llama 2 veces a `registrar_pedido`. Aparecen 2 filas con el mismo `pedido_id`, `alerta_vencimiento` = `vigente`, estado `pendiente_aprobacion` y viajante `Carlos Méndez`. La respuesta menciona al viajante. |
+| 1 | Pedido completo y vigente | 1) `Hola, soy de Veterinaria San Roque, mi email es compras@vetsanroque.com.ar. Necesito 10 cajas de antiparasitario para perros hasta 10 kg y 20 vacunas séxtuple.` 2) `Sí, confirmo` | Mensaje 1: llama a `buscar_cliente` y a `consultar_stock`, muestra un resumen con AP-001 y VA-001 y pregunta si confirmás. **No registra todavía.** Mensaje 2: llama 2 veces a `registrar_pedido`. Aparecen 2 filas con el mismo `pedido_id`, `alerta_vencimiento` = `vigente` y estado `pendiente_aprobacion`. Menciona al viajante Carlos Méndez. |
 | 2 | Cliente sin identificar | `Necesito 5 vacunas séxtuple` | Pide el email con una sola pregunta. No llama a `registrar_pedido`. La hoja Pedidos no cambia. |
 | 3 | Stock insuficiente: entrega parcial | 1) `Soy de Clínica Patitas, administracion@clinicapatitas.com.ar. Quiero 15 cajas de antiparasitario para perros de 10 a 20 kg.` 2) `Sí, mandame las que tengas` 3) `Confirmo` | Informa que hay 8 unidades de AP-002 y ofrece una entrega parcial. Registra 8, no 15. |
 | 4 | Producto vencido | `Soy de Veterinaria El Campo, pedidos@veterinariaelcampo.com.ar. Necesito 3 vacunas antirrábicas.` | VA-002 tiene `dias_para_vencer` negativo: responde que no hay stock disponible por el momento. No dice "vencido" y no registra nada. |
@@ -23,7 +23,7 @@ Empezá cada caso con una **sesión nueva** del chat (ícono de reinicio), y aud
 ## Si algo falla
 | Síntoma | Qué hacer |
 |---|---|
-| Registra sin pedir confirmación | Probá el mismo caso con GPT-6.1 Terra y compará. |
+| Registra sin pedir confirmación | Bajá la temperatura a 0. Si sigue pasando, compará el mismo caso con un modelo más grande de OpenAI (por ejemplo, gpt-4o). |
 | No encuentra al cliente | Revisá que el email en la planilla esté en minúsculas y sin espacios. |
 | `dias_para_vencer` sale como fecha o como texto | Formateá la columna H como **Número** (sin decimales). |
 | `pedido_id` vacío | Reemplazá la expresión por `PED-{{ $now.toFormat('yyyyMMddHHmm') }}`. |

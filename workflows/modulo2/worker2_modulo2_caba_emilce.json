@@ -1,0 +1,432 @@
+{
+  "name": "VETIA M2 · Worker 2 · Registro de pedido",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "request_id"
+            },
+            {
+              "name": "email_cliente"
+            },
+            {
+              "name": "cliente"
+            },
+            {
+              "name": "lineas",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "id": "c41caaa4-303e-488e-8ec0-ead5cd68c21b",
+      "name": "Recibe contrato del Manager",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2a6db738-42f7-4b24-89ac-8b6191124bd8",
+              "leftValue": "={{ ($json.lineas || []).length }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ea3e02eb-508f-4b67-90ec-154a31265d2d",
+      "name": "¿Hay líneas para registrar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "lineas",
+        "options": {}
+      },
+      "id": "896042ac-1ca2-4c94-8dcb-010206af1039",
+      "name": "Separar líneas",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        464,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REEMPLAZAR_CON_ID_DE_LA_PLANILLA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Pedidos"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+            "pedido_id": "=PED-{{ $('Recibe contrato del Manager').first().json.request_id }}",
+            "email_cliente": "={{ $('Recibe contrato del Manager').first().json.email_cliente }}",
+            "cliente": "={{ $('Recibe contrato del Manager').first().json.cliente }}",
+            "codigo": "={{ $json.codigo }}",
+            "producto": "={{ $json.producto }}",
+            "cantidad": "={{ $json.cantidad_a_registrar }}",
+            "precio_unitario": "={{ $json.precio_unitario }}",
+            "alerta_vencimiento": "={{ $json.alerta_vencimiento }}",
+            "estado": "pendiente_aprobacion"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "pedido_id",
+              "displayName": "pedido_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_cliente",
+              "displayName": "email_cliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cliente",
+              "displayName": "cliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "codigo",
+              "displayName": "codigo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "producto",
+              "displayName": "producto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cantidad",
+              "displayName": "cantidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "precio_unitario",
+              "displayName": "precio_unitario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "alerta_vencimiento",
+              "displayName": "alerta_vencimiento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "995f25fe-c265-4f55-9a83-67fe12b95a56",
+      "name": "Registrar línea en Pedidos",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        688,
+        96
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Service Account account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "registradas",
+        "options": {}
+      },
+      "id": "64862461-6961-4cfd-b8a0-f79758ccb744",
+      "name": "Agrupar registradas",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        896,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "01d8078f-714a-42fb-937d-1d66096876cc",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "5df609c6-02d5-46b6-877a-dcc4cd5f1bae",
+              "name": "request_id",
+              "value": "={{ $('Recibe contrato del Manager').first().json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "431e46bf-6986-44bd-a024-4eba1ace7cac",
+              "name": "data",
+              "value": "={{ { pedido_id: 'PED-' + $('Recibe contrato del Manager').first().json.request_id, lineas_registradas: $json.registradas.length, estado: 'pendiente_aprobacion' } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "80215e5e-593a-4f97-9375-b60574f887fc",
+      "name": "Salida OK (success)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "231fe18a-ef07-462a-9afc-6b8618afa8a8",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "dad2f846-fce7-43c4-a493-feb7a3c0aaf6",
+              "name": "request_id",
+              "value": "={{ $('Recibe contrato del Manager').first().json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "c0d08012-0400-47c8-9dc4-a701bab321c8",
+              "name": "worker",
+              "value": "registro_pedido",
+              "type": "string"
+            },
+            {
+              "id": "cd06a8e0-fb73-42fd-b4c3-eaf1ecce17b8",
+              "name": "message",
+              "value": "No hay productos con stock disponible para registrar.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ad9fa167-a409-4f6e-9d2c-e93719eb78a5",
+      "name": "Salida ERROR (sin líneas)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "da6e3b67-bdb6-4e37-b7b6-bac198e41444",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "947d66c7-c3eb-493e-a1d9-8a67fb97088a",
+              "name": "request_id",
+              "value": "={{ $('Recibe contrato del Manager').first().json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "86ce2aaa-4b9c-4213-9762-e8bffa104755",
+              "name": "worker",
+              "value": "registro_pedido",
+              "type": "string"
+            },
+            {
+              "id": "eb0e3684-0bb6-4b0b-8373-b5f46b97b6a3",
+              "name": "message",
+              "value": "=No se pudo registrar el pedido: {{ $json.error?.message || 'error al escribir en la planilla' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0242ab13-9722-4725-96a5-f7d37c9b525e",
+      "name": "Salida ERROR (fallo técnico)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        224
+      ],
+      "executeOnce": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Recibe contrato del Manager": {
+      "main": [
+        [
+          {
+            "node": "¿Hay líneas para registrar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay líneas para registrar?": {
+      "main": [
+        [
+          {
+            "node": "Separar líneas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida ERROR (sin líneas)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar líneas": {
+      "main": [
+        [
+          {
+            "node": "Registrar línea en Pedidos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar línea en Pedidos": {
+      "main": [
+        [
+          {
+            "node": "Agrupar registradas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida ERROR (fallo técnico)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agrupar registradas": {
+      "main": [
+        [
+          {
+            "node": "Salida OK (success)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
